@@ -181,6 +181,8 @@ export class Sp122List implements OnInit {
         : 'ზედა ზღვარი უნდა მთავრდებოდეს 9-ით';
     if (field.key === 'utv' && this.form.hasError('utvLength'))
       return 'ტიპის კოდი ამ ნომრისთვის უნდა იყოს ' + this.form.getError('utvLength') + '-ნიშნა';
+    if (control.hasError('maxIntegerDigits'))
+      return `მთელ ნაწილში მაქსიმუმ ${field.maxIntegerDigits} ციფრი`;
     if (control.hasError('maxlength')) {
       return `მაქსიმუმ ${field.maxLength} სიმბოლო`;
     }
@@ -236,7 +238,9 @@ function toRequest(value: FormValue): Sp122Request {
     }
     return [
       f.key,
-      f.kind === 'text' || f.kind === 'numericText' ? raw : Number(raw.replace(',', '.')),
+      f.kind === 'text' || f.kind === 'numericText' || f.key === 'prg'
+        ? raw
+        : Number(raw.replace(',', '.')),
     ];
   });
   return Object.fromEntries(entries) as Sp122Request;

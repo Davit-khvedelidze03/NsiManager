@@ -38,7 +38,7 @@ public class Sp122Request : IValidatableObject
     private static bool TryNumber(string? value, out decimal number)
     {
         number = 0;
-        return value is not null && Regex.IsMatch(value, @"^-?\d+([.,]\d+)?$")
+        return value is not null && Regex.IsMatch(value, @"\A-?[0-9]+([.,][0-9]+)?\z")
             && decimal.TryParse(value.Replace(',', '.'), NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
                 CultureInfo.InvariantCulture, out number);
     }
@@ -52,13 +52,42 @@ public class Sp122Request : IValidatableObject
         if (Ng.HasValue && Vg.HasValue && Ng >= Vg)
             yield return new ValidationResult("ზედა ზღვარი უნდა აღემატებოდეს ქვედას", [nameof(Vg)]);
 
-        foreach (var (name, value) in new[] { (nameof(Kol), Kol), (nameof(Udl), Udl), (nameof(Dm), Dm), (nameof(Rod), Rod), (nameof(Utv), Utv) })
+        foreach (var (name, value, maxDigits) in new[]
+        {
+            (nameof(Kol), Kol, 2),
+            (nameof(Udl), Udl, 3),
+            (nameof(Dm), Dm, 5),
+            (nameof(Rod), Rod, 2)
+        })
+        {
             if (!TryNumber(value, out var number) || number == 0)
                 yield return new ValidationResult("შეიყვანეთ ნულისგან განსხვავებული რიცხვი", [name]);
+            else if (value!.TrimStart('-').Split('.', ',')[0].Length > maxDigits)
+                yield return new ValidationResult($"მთელ ნაწილში მაქსიმუმ {maxDigits} ციფრი", [name]);
+        }
         if (!Ves.HasValue || Ves.Value == 0)
             yield return new ValidationResult("შეიყვანეთ ნულისგან განსხვავებული წონა", [nameof(Ves)]);
 
-        if (Ng.HasValue && TryNumber(Utv, out var code) && code != 0)
+        else if (Ves.Value <= -10000 || Ves.Value >= 10000 || decimal.Round(Ves.Value, 2) != Ves.Value)
+            yield return new ValidationResult("წონა: მაქსიმუმ 4 ციფრი მთელ ნაწილში და 2 ათწილადი", [nameof(Ves)]);
+
+        if (!string.IsNullOrEmpty(Prg) && !Regex.IsMatch(Prg, @"\A[0-9]{1,4}\z"))
+            yield return new ValidationResult("ტვირთამწეობის ზღვარი: მაქსიმუმ 4 ციფრი", [nameof(Prg)]);
+
+        foreach (var (name, value, maximum) in new[]
+        {
+            (nameof(Spec), Spec, 999),
+            (nameof(Negab), Negab, 99),
+            (nameof(NSlujb), NSlujb, 9999)
+        })
+        {
+            if (value is decimal number && (number < 0 || number > maximum || decimal.Truncate(number) != number))
+                yield return new ValidationResult($"შეიყვანეთ მთელი რიცხვი 0-დან {maximum}-მდე", [name]);
+        }
+
+        if (!TryNumber(Utv, out var code) || code == 0)
+            yield return new ValidationResult("შეიყვანეთ ნულისგან განსხვავებული რიცხვი", [nameof(Utv)]);
+        else if (Ng.HasValue)
         {
             var length = Ng.Value is >= 39000000 and <= 39999999 or >= 50000000 and <= 59999999 ? 4 : 3;
             var normalized = decimal.Round(code, 0, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture);

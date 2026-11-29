@@ -131,27 +131,54 @@ GO
 
 CREATE OR ALTER PROCEDURE dbo.SP122_ValidateValues
     @ng INT,
-    @kol NVARCHAR(10),
-    @ves DECIMAL(10,2),
-    @udl NVARCHAR(10),
-    @dm NVARCHAR(10),
-    @rod NVARCHAR(10),
-    @utv NVARCHAR(10)
+    @kol NVARCHAR(MAX),
+    @ves DECIMAL(38,18),
+    @udl NVARCHAR(MAX),
+    @dm NVARCHAR(MAX),
+    @rod NVARCHAR(MAX),
+    @utv NVARCHAR(MAX),
+    @prg NVARCHAR(MAX) = NULL,
+    @spec DECIMAL(38,18) = NULL,
+    @negab DECIMAL(38,18) = NULL,
+    @n_slujb DECIMAL(38,18) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
     IF @ves IS NULL OR @ves = 0
         THROW 50001, N'შეიყვანეთ ნულისგან განსხვავებული წონა', 1;
 
+    IF ABS(@ves) >= 10000 OR @ves <> ROUND(@ves, 2, 1)
+        THROW 50001, N'წონა: მაქსიმუმ 4 ციფრი მთელ ნაწილში და 2 ათწილადი', 1;
+
     -- ტექსტურ სვეტებშიც მხოლოდ არანულოვანი რიცხვები მიიღება; დადებითობა არ მოითხოვება.
     IF EXISTS (
         SELECT 1 FROM (VALUES (@kol), (@udl), (@dm), (@rod), (@utv)) AS fields(value)
-        WHERE value IS NULL OR value = N''
+        WHERE value IS NULL OR DATALENGTH(value) > 20
+           OR value COLLATE Latin1_General_100_BIN2 NOT LIKE N'[0-9]%'
+              AND value COLLATE Latin1_General_100_BIN2 NOT LIKE N'-[0-9]%'
+           OR value COLLATE Latin1_General_100_BIN2 NOT LIKE N'%[0-9]'
            OR value LIKE N'%[^0-9.,-]%' COLLATE Latin1_General_100_BIN2
            OR TRY_CONVERT(DECIMAL(28,10), REPLACE(value, N',', N'.')) IS NULL
            OR TRY_CONVERT(DECIMAL(28,10), REPLACE(value, N',', N'.')) = 0
     )
         THROW 50001, N'რაოდენობა, წონა, სიგრძეები, სახეობა და ტიპი უნდა იყოს არანულოვანი რიცხვები', 1;
+
+    IF EXISTS (
+        SELECT 1
+        FROM (VALUES (@kol, 2), (@udl, 3), (@dm, 5), (@rod, 2)) AS fields(value, max_digits)
+        CROSS APPLY (VALUES (REPLACE(REPLACE(value, N'-', N''), N',', N'.'))) AS normalized(digits)
+        WHERE CHARINDEX(N'.', digits + N'.') - 1 > max_digits
+    )
+        THROW 50001, N'რაოდენობის, სიგრძის ან სახეობის მთელ ნაწილში მეტისმეტად ბევრი ციფრია', 1;
+
+    IF DATALENGTH(@prg) > 8 OR @prg COLLATE Latin1_General_100_BIN2 LIKE N'%[^0-9]%'
+        THROW 50001, N'ტვირთამწეობის ზღვარი: მაქსიმუმ 4 ციფრი', 1;
+
+    IF EXISTS (
+        SELECT 1 FROM (VALUES (@spec, 999), (@negab, 99), (@n_slujb, 9999)) AS fields(value, maximum)
+        WHERE value < 0 OR value > maximum OR value <> ROUND(value, 0, 1)
+    )
+        THROW 50001, N'სპეციალიზაცია, არაგაბარიტულობა და მომსახურების ვადა უნდა იყოს დასაშვებ დიაპაზონში', 1;
 
     DECLARE @length INT = CASE WHEN @ng BETWEEN 39000000 AND 39999999 OR @ng BETWEEN 50000000 AND 59999999 THEN 4 ELSE 3 END;
     DECLARE @code DECIMAL(28,10) = TRY_CONVERT(DECIMAL(28,10), REPLACE(@utv, N',', N'.'));
@@ -166,16 +193,16 @@ GO
 CREATE OR ALTER PROCEDURE dbo.SP122_Insert
     @ng      INT,
     @vg      INT,
-    @kol     NVARCHAR(10)  = NULL,
-    @ves     DECIMAL(10,2) = NULL,
-    @udl     NVARCHAR(10)  = NULL,
-    @dm      NVARCHAR(10)  = NULL,
-    @prg     NVARCHAR(10)  = NULL,
-    @utv     NVARCHAR(10)  = NULL,
-    @rod     NVARCHAR(10)  = NULL,
-    @spec    DECIMAL(10,0) = NULL,
-    @negab   DECIMAL(10,0) = NULL,
-    @n_slujb DECIMAL(10,0) = NULL,
+    @kol     NVARCHAR(MAX)  = NULL,
+    @ves     DECIMAL(38,18) = NULL,
+    @udl     NVARCHAR(MAX)  = NULL,
+    @dm      NVARCHAR(MAX)  = NULL,
+    @prg     NVARCHAR(MAX)  = NULL,
+    @utv     NVARCHAR(MAX)  = NULL,
+    @rod     NVARCHAR(MAX)  = NULL,
+    @spec    DECIMAL(38,18) = NULL,
+    @negab   DECIMAL(38,18) = NULL,
+    @n_slujb DECIMAL(38,18) = NULL,
     @naz_gr  NVARCHAR(MAX) = NULL,
     @naz_rus NVARCHAR(MAX) = NULL
 AS
@@ -188,7 +215,7 @@ BEGIN
     BEGIN TRANSACTION;
 
         EXEC dbo.SP122_ValidateRange @prkey = NULL, @ng = @ng, @vg = @vg;
-        EXEC dbo.SP122_ValidateValues @ng, @kol, @ves, @udl, @dm, @rod, @utv;
+        EXEC dbo.SP122_ValidateValues @ng, @kol, @ves, @udl, @dm, @rod, @utv, @prg, @spec, @negab, @n_slujb;
 
         INSERT INTO dbo.[SP-122]
                (ng, vg, kol, ves, udl, dm, prg, utv, rod, spec, negab, n_slujb, naz_gr, naz_rus)
@@ -219,16 +246,16 @@ CREATE OR ALTER PROCEDURE dbo.SP122_Update
     @prkey   INT,
     @ng      INT,
     @vg      INT,
-    @kol     NVARCHAR(10)  = NULL,
-    @ves     DECIMAL(10,2) = NULL,
-    @udl     NVARCHAR(10)  = NULL,
-    @dm      NVARCHAR(10)  = NULL,
-    @prg     NVARCHAR(10)  = NULL,
-    @utv     NVARCHAR(10)  = NULL,
-    @rod     NVARCHAR(10)  = NULL,
-    @spec    DECIMAL(10,0) = NULL,
-    @negab   DECIMAL(10,0) = NULL,
-    @n_slujb DECIMAL(10,0) = NULL,
+    @kol     NVARCHAR(MAX)  = NULL,
+    @ves     DECIMAL(38,18) = NULL,
+    @udl     NVARCHAR(MAX)  = NULL,
+    @dm      NVARCHAR(MAX)  = NULL,
+    @prg     NVARCHAR(MAX)  = NULL,
+    @utv     NVARCHAR(MAX)  = NULL,
+    @rod     NVARCHAR(MAX)  = NULL,
+    @spec    DECIMAL(38,18) = NULL,
+    @negab   DECIMAL(38,18) = NULL,
+    @n_slujb DECIMAL(38,18) = NULL,
     @naz_gr  NVARCHAR(MAX) = NULL,
     @naz_rus NVARCHAR(MAX) = NULL
 AS
@@ -244,7 +271,7 @@ BEGIN
         END
 
         EXEC dbo.SP122_ValidateRange @prkey = @prkey, @ng = @ng, @vg = @vg;
-        EXEC dbo.SP122_ValidateValues @ng, @kol, @ves, @udl, @dm, @rod, @utv;
+        EXEC dbo.SP122_ValidateValues @ng, @kol, @ves, @udl, @dm, @rod, @utv, @prg, @spec, @negab, @n_slujb;
 
         UPDATE dbo.[SP-122]
         SET    ng      = @ng,
