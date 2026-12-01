@@ -1,0 +1,20 @@
+<section class="page catalog" aria-labelledby="catalog-title">
+  <h1 id="catalog-title" class="page-title">{{ lang.text('ცნობარები', 'Справочники') }}</h1>
+
+  <form class="search" role="search" (submit)="openMatch($event)">
+    <input #search class="input" type="search" [attr.aria-label]="lang.text('გვერდის ძებნა', 'Поиск страницы')"
+      [placeholder]="lang.text('მოძებნეთ კოდით ან სახელით', 'Поиск по коду или названию')" [value]="query()" (input)="query.set(search.value)">
+  </form>
+
+  <div class="entries">
+    @for (entry of results(); track entry.path) {
+      <a class="card card-body entry" [routerLink]="entry.path">
+        <h2>{{ entry.title }}</h2>
+        <p>{{ entry.description }}</p>
+        <span class="open" aria-hidden="true">{{ lang.text('გახსნა', 'Открыть') }} <span>→</span></span>
+      </a>
+    } @empty {
+      <p role="status">{{ lang.text('ძიებით გვერდი ვერ მოიძებნა.', 'Страница не найдена.') }}</p>
+    }
+  </div>
+</section>

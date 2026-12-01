@@ -1,0 +1,72 @@
+<section class="page">
+  <h1>{{ lang.text('SP-122-ის ცვლილებების ისტორია', 'История изменений SP-122') }}</h1>
+
+  <div class="card">
+    @if (loading()) {
+      <p role="status">{{ lang.text('ისტორია იტვირთება…', 'Загрузка истории…') }}</p>
+    }
+    @if (failed()) {
+      <p role="alert">{{ lang.text('ისტორია ვერ ჩაიტვირთა.', 'Не удалось загрузить историю.') }}</p>
+    }
+    @if (!loading() && !failed() && result().items.length === 0) {
+      <p>{{ lang.text('ამ გვერდზე ჩანაწერები არ არის.', 'На этой странице нет записей.') }}</p>
+    }
+    @if (result().items.length > 0) {
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ lang.text('დრო', 'Время') }}</th>
+              <th scope="col">{{ lang.text('მოქმედება', 'Действие') }}</th>
+              <th scope="col">{{ lang.text('ჩანაწერის ID', 'ID записи') }}</th>
+              <th scope="col">{{ lang.text('SQL ანგარიში', 'Учётная запись SQL') }}</th>
+              <th scope="col">{{ lang.text('მონაცემები', 'Данные') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (entry of result().items; track entry.auditId) {
+              <tr>
+                <td>{{ entry.changedAtUtc | date:'dd.MM.yyyy HH:mm:ss' }}</td>
+                <td>{{ operationLabel(entry.operation) }}</td>
+                <td>{{ entry.prkey }}</td>
+                <td>{{ entry.sqlLogin }}</td>
+                <td>
+                  <details>
+                    <summary>{{ lang.text('დეტალები', 'Подробности') }}</summary>
+                    <table class="data-table comparison">
+                      <thead>
+                        <tr>
+                          <th scope="col">{{ lang.text('ველი', 'Поле') }}</th>
+                          @if (entry.before) { <th scope="col">{{ lang.text('ძველი', 'Было') }}</th> }
+                          @if (entry.after) { <th scope="col">{{ lang.text('ახალი', 'Стало') }}</th> }
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (field of fields; track field.key) {
+                          <tr [class.changed]="entry.operation === 'UPDATE' && entry.before?.[field.key] !== entry.after?.[field.key]">
+                            <th scope="row">{{ lang.text(field.label, field.labelRu ?? field.label) }}</th>
+                            @if (entry.before) { <td>{{ entry.before[field.key] ?? '—' }}</td> }
+                            @if (entry.after) { <td>{{ entry.after[field.key] ?? '—' }}</td> }
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </details>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    <nav class="history-controls" [attr.aria-label]="lang.text('ისტორიის გვერდები', 'Страницы истории')">
+      <button type="button" class="btn btn-secondary" [disabled]="loading() || result().page === 1"
+        (click)="load(result().page - 1)">{{ lang.text('წინა', 'Назад') }}</button>
+      <span>{{ lang.text('გვერდი', 'Страница') }} {{ result().page }}</span>
+      <button type="button" class="btn btn-secondary" [disabled]="loading() || !result().hasNext"
+        (click)="load(result().page + 1)">{{ lang.text('შემდეგი', 'Далее') }}</button>
+      <button type="button" class="btn btn-secondary" [disabled]="loading()"
+        (click)="load(1)">{{ lang.text('განახლება', 'Обновить') }}</button>
+    </nav>
+  </div>
+</section>
