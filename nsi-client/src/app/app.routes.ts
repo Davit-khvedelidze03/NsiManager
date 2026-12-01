@@ -10,7 +10,12 @@ export const routes: Routes = [
     path: '',
     component: Layout,
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'sp122' },
+      {
+        path: '',
+        pathMatch: 'full',
+        loadComponent: () => import('./core/layout/catalog/catalog').then((m) => m.Catalog),
+        title: 'NSI ცნობარები',
+      },
       {
         path: 'sp122',
         loadChildren: () => import('./domain-modules/sp122/sp122.routes').then((m) => m.SP122_ROUTES),

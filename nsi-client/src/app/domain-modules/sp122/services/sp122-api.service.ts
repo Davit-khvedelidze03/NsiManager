@@ -19,6 +19,11 @@ export class Sp122ApiService {
     return this.http.get<PagedResult<Sp122>>(this.url, { params });
   }
 
+  exportExcel(search: string): Observable<Blob> {
+    const params = search ? new HttpParams().set('search', search) : undefined;
+    return this.http.get(`${this.url}/export`, { params, responseType: 'blob' });
+  }
+
   checkOverlap(ng: number, vg: number, prkey?: number): Observable<boolean> {
     let params = new HttpParams().set('ng', ng).set('vg', vg);
     if (prkey !== undefined) params = params.set('prkey', prkey);

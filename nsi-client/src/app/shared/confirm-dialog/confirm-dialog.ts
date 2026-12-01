@@ -1,3 +1,4 @@
+import { LanguageService } from '../../core/services/language.service';
 import { Component, inject } from '@angular/core';
 import { ConfirmService } from './confirm.service';
 
@@ -9,10 +10,10 @@ import { ConfirmService } from './confirm.service';
       <div class="backdrop" (click)="confirm.close(false)">
         <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title"
              (click)="$event.stopPropagation()">
-          <h2 id="confirm-title">დადასტურება</h2>
+          <h2 id="confirm-title">{{ lang.text('დადასტურება', 'Подтверждение') }}</h2>
           <p>{{ request.message }}</p>
           <div class="actions">
-            <button type="button" class="btn btn-secondary" (click)="confirm.close(false)">გაუქმება</button>
+            <button type="button" class="btn btn-secondary" (click)="confirm.close(false)">{{ lang.text('გაუქმება', 'Отмена') }}</button>
             <button type="button" class="btn btn-danger-solid" (click)="confirm.close(true)">{{ request.confirmText }}</button>
           </div>
         </div>
@@ -42,5 +43,6 @@ import { ConfirmService } from './confirm.service';
   `,
 })
 export class ConfirmDialog {
+  protected readonly lang = inject(LanguageService);
   protected readonly confirm = inject(ConfirmService);
 }

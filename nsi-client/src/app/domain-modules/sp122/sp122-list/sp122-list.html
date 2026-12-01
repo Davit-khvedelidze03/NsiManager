@@ -1,12 +1,12 @@
 <section class="page">
-  <h1 class="page-title">8-ნიშნა ნუმერაციის სისტემა სატვირთო ვაგონებისთვის</h1>
+  <h1 class="page-title">{{ lang.text('8-ნიშნა ნუმერაციის სისტემა სატვირთო ვაგონებისთვის', 'Восьмизначная система нумерации грузовых вагонов') }}</h1>
   <p class="page-subtitle">DBSQL.NSI.dbo.SP-122</p>
 
   <!-- ფორმა: დამატება / რედაქტირება — მხოლოდ ადმინის რეჟიმში -->
   @if (roles.isAdmin()) {
     <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
       <div class="card-header">
-        <h2 class="card-title">{{ store.selected() ? 'ჩანაწერის რედაქტირება' : 'ახალი ჩანაწერი' }}</h2>
+        <h2 class="card-title">{{ store.selected() ? lang.text('ჩანაწერის რედაქტირება', 'Редактирование записи') : lang.text('ახალი ჩანაწერი', 'Новая запись') }}</h2>
         @if (store.selected(); as selected) {
           <span class="card-meta">{{ selected.ng }} – {{ selected.vg }}</span>
         }
@@ -17,7 +17,7 @@
           @for (field of fields; track field.key) {
             <div class="form-field" [class.wide]="field.wide">
               <label [for]="'sp122-' + field.key">
-                {{ field.label }}
+                {{ lang.text(field.label, field.labelRu ?? field.label) }}
                 @if (field.required) {
                   <span class="required" aria-hidden="true">*</span>
                 }
@@ -41,12 +41,12 @@
 
         <div class="actions">
           <button type="submit" class="btn btn-primary" [disabled]="saving()">
-            {{ store.selected() ? 'შენახვა' : 'დამატება' }}
+            {{ store.selected() ? lang.text('შენახვა', 'Сохранить') : lang.text('დამატება', 'Добавить') }}
           </button>
           <button type="button" class="btn btn-danger" [disabled]="!store.selected() || saving()" (click)="remove()">
-            წაშლა
+            {{ lang.text('წაშლა', 'Удалить') }}
           </button>
-          <button type="button" class="btn btn-secondary" (click)="clear()">გასუფთავება</button>
+          <button type="button" class="btn btn-secondary" (click)="clear()">{{ lang.text('გასუფთავება', 'Очистить') }}</button>
         </div>
       </div>
     </form>
@@ -57,13 +57,15 @@
     <input
       class="input search"
       type="search"
-      placeholder="ძებნა ნებისმიერი პარამეტრით..."
-      aria-label="ძებნა"
+      [placeholder]="lang.text('ძებნა ნებისმიერი პარამეტრით...', 'Поиск по любому полю…')"
+      [attr.aria-label]="lang.text('ძებნა', 'Поиск')"
       [formControl]="searchControl"
     />
-    <span class="count">ჩანაწერები: <b>{{ store.totalCount() }}</b></span>
+    <span class="count">{{ lang.text('ჩანაწერები:', 'Записи:') }} <b>{{ store.totalCount() }}</b></span>
     <span class="spacer"></span>
-    <button type="button" class="btn btn-secondary" disabled title="მომავალ ვერსიაში">Excel-ში ექსპორტი</button>
+    <button type="button" class="btn btn-secondary" [disabled]="exporting()" (click)="exportExcel()">
+      {{ exporting() ? lang.text('ექსპორტი მიმდინარეობს…', 'Экспорт…') : lang.text('Excel-ში ექსპორტი', 'Экспорт в Excel') }}
+    </button>
   </div>
 
   <!-- ცხრილი -->
@@ -72,7 +74,7 @@
       <thead>
         <tr>
           @for (field of fields; track field.key) {
-            <th scope="col">{{ field.label }}</th>
+            <th scope="col">{{ lang.text(field.label, field.labelRu ?? field.label) }}</th>
           }
         </tr>
       </thead>
@@ -92,7 +94,7 @@
         } @empty {
           <tr class="empty-row">
             <td [attr.colspan]="fields.length">
-              {{ store.loading() ? 'იტვირთება...' : 'ჩანაწერები ვერ მოიძებნა' }}
+              {{ store.loading() ? lang.text('იტვირთება...', 'Загрузка…') : lang.text('ჩანაწერები ვერ მოიძებნა', 'Записи не найдены') }}
             </td>
           </tr>
         }
@@ -101,12 +103,12 @@
   </div>
 
   @if (store.totalPages() > 1) {
-    <nav class="pager" aria-label="გვერდები">
+    <nav class="pager" [attr.aria-label]="lang.text('გვერდები', 'Страницы')">
       <button type="button" class="btn btn-secondary btn-sm" [disabled]="store.page() === 1"
-              (click)="store.goToPage(store.page() - 1)" aria-label="წინა გვერდი">‹</button>
+              (click)="store.goToPage(store.page() - 1)" [attr.aria-label]="lang.text('წინა გვერდი', 'Предыдущая страница')">‹</button>
       <span class="pager-info">{{ store.page() }} / {{ store.totalPages() }}</span>
       <button type="button" class="btn btn-secondary btn-sm" [disabled]="store.page() === store.totalPages()"
-              (click)="store.goToPage(store.page() + 1)" aria-label="შემდეგი გვერდი">›</button>
+              (click)="store.goToPage(store.page() + 1)" [attr.aria-label]="lang.text('შემდეგი გვერდი', 'Следующая страница')">›</button>
     </nav>
   }
 </section>

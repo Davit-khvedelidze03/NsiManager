@@ -1,3 +1,4 @@
+import { LanguageService } from '../../../core/services/language.service';
 import { Component, DestroyRef, OnInit, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
@@ -24,6 +25,7 @@ import { rangeValidator, trimName, validatorsFor } from '../models/sp122-validat
   styleUrl: './sp122-list.css',
 })
 export class Sp122List implements OnInit {
+  protected readonly lang = inject(LanguageService);
   protected readonly store = inject(Sp122FormService);
   protected readonly roles = inject(RoleService);
   private readonly api = inject(Sp122ApiService);
@@ -34,6 +36,7 @@ export class Sp122List implements OnInit {
 
   protected readonly fields = SP122_FIELDS;
   protected readonly saving = signal(false);
+  protected readonly exporting = signal(false);
   protected readonly searchControl = new FormControl('', { nonNullable: true });
 
   protected readonly form = this.fb.group(
@@ -94,7 +97,7 @@ export class Sp122List implements OnInit {
     }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      this.alerts.error('შეამოწმეთ წითლად მონიშნული ველები');
+      this.alerts.error(this.lang.text('შეამოწმეთ წითლად მონიშნული ველები', 'Проверьте поля, выделенные красным'));
       return;
     }
 
@@ -109,7 +112,7 @@ export class Sp122List implements OnInit {
       .checkOverlap(request.ng!, request.vg!, selected?.prkey)
       .pipe(
         switchMap((overlap) => {
-          if (overlap) this.alerts.info('დიაპაზონის განმეორებითი შეყვანა — დიაპაზონები იკვეთება');
+          if (overlap) this.alerts.info(this.lang.text('დიაპაზონის განმეორებითი შეყვანა — დიაპაზონები იკვეთება', 'Диапазон пересекается с существующей записью'));
           return operation;
         }),
         finalize(() => this.saving.set(false)),
@@ -117,11 +120,11 @@ export class Sp122List implements OnInit {
       .subscribe({
         next: (row) => {
           if (selected) {
-            this.alerts.success('ცვლილება შენახულია');
+            this.alerts.success(this.lang.text('ცვლილება შენახულია', 'Изменения сохранены'));
             this.store.select(row);
             this.form.reset(toFormValue(row));
           } else {
-            this.alerts.success('ჩანაწერი დამატებულია');
+            this.alerts.success(this.lang.text('ჩანაწერი დამატებულია', 'Запись добавлена'));
             this.clear();
           }
           this.store.load();
@@ -131,20 +134,40 @@ export class Sp122List implements OnInit {
       });
   }
 
+  protected exportExcel(): void {
+    if (this.exporting()) return;
+
+    this.exporting.set(true);
+    this.api.exportExcel(this.searchControl.value.trim()).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.exporting.set(false)),
+    ).subscribe({
+      next: (file) => {
+        const url = URL.createObjectURL(file);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'SP-122.xlsx';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      },
+      error: () => undefined, // The HTTP error interceptor shows the message.
+    });
+  }
+
   protected async remove(): Promise<void> {
     const selected = this.store.selected();
     if (!selected || !this.roles.isAdmin()) {
       return;
     }
 
-    const confirmed = await this.confirm.ask(`წაიშალოს ჩანაწერი ${selected.ng} – ${selected.vg}?`);
+    const confirmed = await this.confirm.ask(this.lang.text(`წაიშალოს ჩანაწერი ${selected.ng} – ${selected.vg}?`, `Удалить запись ${selected.ng} – ${selected.vg}?`), this.lang.text('წაშლა', 'Удалить'));
     if (!confirmed) {
       return;
     }
 
     this.api.delete(selected.prkey).subscribe({
       next: () => {
-        this.alerts.success('ჩანაწერი წაშლილია');
+        this.alerts.success(this.lang.text('ჩანაწერი წაშლილია', 'Запись удалена'));
         this.clear();
         this.store.load();
       },
@@ -172,34 +195,37 @@ export class Sp122List implements OnInit {
   protected errorText(field: FieldDef): string {
     const control = this.form.controls[field.key];
     if (control.hasError('required')) {
-      return 'სავალდებულო ველი';
+      return this.lang.text('სავალდებულო ველი', 'Обязательное поле');
     }
-    if (control.hasError('nonzero')) return 'შეიყვანეთ ნულისგან განსხვავებული რიცხვი';
+    if (control.hasError('nonzero')) return this.lang.text('შეიყვანეთ ნულისგან განსხვავებული რიცხვი', 'Введите ненулевое число');
     if (control.hasError('ending'))
       return field.key === 'ng'
-        ? 'ქვედა ზღვარი უნდა მთავრდებოდეს 0-ით'
-        : 'ზედა ზღვარი უნდა მთავრდებოდეს 9-ით';
+        ? this.lang.text('ქვედა ზღვარი უნდა მთავრდებოდეს 0-ით', 'Нижняя граница должна оканчиваться на 0')
+        : this.lang.text('ზედა ზღვარი უნდა მთავრდებოდეს 9-ით', 'Верхняя граница должна оканчиваться на 9');
     if (field.key === 'utv' && this.form.hasError('utvLength'))
-      return 'ტიპის კოდი ამ ნომრისთვის უნდა იყოს ' + this.form.getError('utvLength') + '-ნიშნა';
+      return this.lang.text(
+        `ტიპის კოდი ამ ნომრისთვის უნდა იყოს ${this.form.getError('utvLength')}-ნიშნა`,
+        `Код типа для этого номера должен содержать ${this.form.getError('utvLength')} цифры`,
+      );
     if (control.hasError('maxIntegerDigits'))
-      return `მთელ ნაწილში მაქსიმუმ ${field.maxIntegerDigits} ციფრი`;
+      return this.lang.text(`მთელ ნაწილში მაქსიმუმ ${field.maxIntegerDigits} ციფრი`, `Максимум ${field.maxIntegerDigits} цифр в целой части`);
     if (control.hasError('maxlength')) {
-      return `მაქსიმუმ ${field.maxLength} სიმბოლო`;
+      return this.lang.text(`მაქსიმუმ ${field.maxLength} სიმბოლო`, `Максимум ${field.maxLength} символов`);
     }
     if (control.hasError('pattern')) {
       switch (field.kind) {
         case 'wagon':
-          return 'უნდა იყოს 8-ნიშნა რიცხვი';
+          return this.lang.text('უნდა იყოს 8-ნიშნა რიცხვი', 'Введите восьмизначное число');
         case 'decimal':
-          return 'რიცხვი, მაქსიმუმ 2 ათწილადით';
+          return this.lang.text('რიცხვი, მაქსიმუმ 2 ათწილადით', 'Число с максимум двумя знаками после запятой');
         case 'numericText':
-          return 'შეიყვანეთ რიცხვი';
+          return this.lang.text('შეიყვანეთ რიცხვი', 'Введите число');
         default:
-          return 'მხოლოდ მთელი რიცხვი';
+          return this.lang.text('მხოლოდ მთელი რიცხვი', 'Введите целое число');
       }
     }
     if (field.key === 'vg' && this.form.hasError('range')) {
-      return 'ზედა ზღვარი უნდა აღემატებოდეს ქვედას';
+      return this.lang.text('ზედა ზღვარი უნდა აღემატებოდეს ქვედას', 'Верхняя граница должна быть больше нижней');
     }
     return '';
   }

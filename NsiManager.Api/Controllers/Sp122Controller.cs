@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using NsiManager.Api.Dtos;
+using NsiManager.Api.Exports;
 using NsiManager.Api.Models;
 using NsiManager.Api.Repositories.Interfaces;
 
@@ -18,6 +19,14 @@ public class Sp122Controller(ISp122Repository repository) : ControllerBase
         pageSize = Math.Clamp(pageSize, 1, 200);
 
         return Ok(await repository.GetListAsync(search, page, pageSize));
+    }
+
+    [HttpGet("export")]
+    public async Task<FileContentResult> Export([FromQuery] string? search)
+    {
+        var result = await repository.GetListAsync(search, page: 1, pageSize: 0);
+        return File(Sp122Workbook.Create(result.Items),
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "SP-122.xlsx");
     }
 
     [HttpGet("overlap")]

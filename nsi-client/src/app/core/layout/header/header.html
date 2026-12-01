@@ -6,38 +6,19 @@
         <path d="M4 5h16M4 12h16M4 19h10" />
       </svg>
     </span>
-    NSI ცნობარები
+    {{ lang.text('NSI ცნობარები', 'Справочники NSI') }}
   </a>
 
-  <div class="dict-select">
-    <button type="button" class="dict-button" aria-haspopup="menu" [attr.aria-expanded]="menuOpen()"
-            (click)="toggleMenu()">
-      <span class="dict-current">{{ current()?.label ?? 'აირჩიეთ ცნობარი' }}</span>
-      <svg class="chevron" [class.open]="menuOpen()" viewBox="0 0 24 24" width="16" height="16" fill="none"
-           stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="m6 9 6 6 6-6" />
-      </svg>
-    </button>
-
-    @if (menuOpen()) {
-      <ul class="dict-menu" role="menu" aria-label="ცნობარები">
-        @for (item of navItems; track item.path) {
-          <li role="none">
-            <a role="menuitem" [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page"
-               (click)="closeMenu()">
-              <span class="dict-code">{{ item.label }}</span>
-              <span class="dict-title">{{ item.title }}</span>
-            </a>
-          </li>
-        }
-      </ul>
-    }
-  </div>
-
-  <div class="role-switch" role="group" aria-label="რეჟიმი">
+  <div class="role-switch" role="group" [attr.aria-label]="lang.text('რეჟიმი', 'Режим')">
     <button type="button" [class.active]="roles.isAdmin()" [attr.aria-pressed]="roles.isAdmin()"
-            (click)="roles.setRole('Admin')">ადმინი</button>
+            (click)="roles.setRole('Admin')">{{ lang.text('ადმინი', 'Администратор') }}</button>
     <button type="button" [class.active]="!roles.isAdmin()" [attr.aria-pressed]="!roles.isAdmin()"
-            (click)="roles.setRole('User')">მომხმარებელი</button>
+            (click)="roles.setRole('User')">{{ lang.text('მომხმარებელი', 'Пользователь') }}</button>
+  </div>
+  <div class="role-switch language-switch" role="group" aria-label="ენა / Язык">
+    <button type="button" lang="ka" aria-label="ქართული" [class.active]="lang.language() === 'ka'"
+            [attr.aria-pressed]="lang.language() === 'ka'" (click)="lang.setLanguage('ka')">KA</button>
+    <button type="button" lang="ru" aria-label="Русский" [class.active]="lang.language() === 'ru'"
+            [attr.aria-pressed]="lang.language() === 'ru'" (click)="lang.setLanguage('ru')">RU</button>
   </div>
 </header>
