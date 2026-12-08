@@ -47,14 +47,34 @@ GO
 
 CREATE OR ALTER PROCEDURE dbo.SP122_GetHistory
     @Page INT,
-    @PageSize INT
+    @PageSize INT,
+    @RecordId INT = NULL,
+    @FromUtc DATETIME2(7) = NULL,
+    @UntilUtc DATETIME2(7) = NULL,
+    @TotalCount BIGINT = NULL OUTPUT,
+    @RecordIdPrefix VARCHAR(10) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
+    SELECT @TotalCount = COUNT_BIG(*)
+    FROM dbo.SP122_Audit
+    WHERE (@RecordId IS NULL OR prkey = @RecordId)
+      AND (@RecordIdPrefix IS NULL OR CONVERT(VARCHAR(11), prkey) LIKE @RecordIdPrefix + '%')
+      AND (@FromUtc IS NULL OR changedAtUtc >= @FromUtc)
+      AND (@UntilUtc IS NULL OR changedAtUtc < @UntilUtc);
+
+    DECLARE @LastPage BIGINT = (@TotalCount + @PageSize - 1) / @PageSize;
+    IF @LastPage = 0 SET @LastPage = 1;
+    IF @Page > @LastPage SET @Page = CONVERT(INT, @LastPage);
+
     SELECT auditId, prkey, operation, changedAtUtc, sqlLogin, beforeJson, afterJson
     FROM dbo.SP122_Audit
+    WHERE (@RecordId IS NULL OR prkey = @RecordId)
+      AND (@RecordIdPrefix IS NULL OR CONVERT(VARCHAR(11), prkey) LIKE @RecordIdPrefix + '%')
+      AND (@FromUtc IS NULL OR changedAtUtc >= @FromUtc)
+      AND (@UntilUtc IS NULL OR changedAtUtc < @UntilUtc)
     ORDER BY auditId DESC
     OFFSET (CONVERT(BIGINT, @Page) - 1) * @PageSize ROWS
-    FETCH NEXT (@PageSize + 1) ROWS ONLY;
+    FETCH NEXT @PageSize ROWS ONLY;
 END
 GO

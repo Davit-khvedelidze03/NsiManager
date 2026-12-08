@@ -7,6 +7,7 @@ import {
   ReactiveFormsModule,
   ValidatorFn,
 } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged, finalize, switchMap } from 'rxjs';
 import { RoleService } from '../../../core/services/role.service';
 import { AlertService } from '../../../shared/alert/alert.service';
@@ -20,7 +21,7 @@ import { rangeValidator, trimName, validatorsFor } from '../models/sp122-validat
 
 @Component({
   selector: 'app-sp122-list',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './sp122-list.html',
   styleUrl: './sp122-list.css',
 })
@@ -91,9 +92,6 @@ export class Sp122List implements OnInit {
   protected save(): void {
     if (!this.roles.isAdmin() || this.saving()) {
       return;
-    }
-    for (const key of ['nazGr', 'nazRus'] as const) {
-      this.form.controls[key].setValue(trimName(this.form.controls[key].value));
     }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -194,6 +192,11 @@ export class Sp122List implements OnInit {
 
   protected errorText(field: FieldDef): string {
     const control = this.form.controls[field.key];
+    if (control.hasError('descriptionLanguage')) {
+      return field.key === 'nazGr'
+        ? this.lang.text('გამოიყენეთ მხოლოდ ქართული ასოები', 'Используйте только грузинские буквы')
+        : this.lang.text('გამოიყენეთ მხოლოდ რუსული ასოები', 'Используйте только русские буквы');
+    }
     if (control.hasError('required')) {
       return this.lang.text('სავალდებულო ველი', 'Обязательное поле');
     }
@@ -262,9 +265,10 @@ function toRequest(value: FormValue): Sp122Request {
     if (raw === '') {
       return [f.key, null];
     }
+    if (f.kind === 'text') return [f.key, trimName(raw)];
     return [
       f.key,
-      f.kind === 'text' || f.kind === 'numericText' || f.key === 'prg'
+      f.kind === 'numericText' || f.key === 'prg'
         ? raw
         : Number(raw.replace(',', '.')),
     ];

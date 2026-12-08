@@ -76,6 +76,17 @@ describe('SP122 business validation', () => {
     expect(field('prg', 'abc').valid).toBe(false);
     expect(field('ves', '0.001').valid).toBe(false);
   });
+  it('validates both description alphabets and permits numbers and punctuation', () => {
+    expect(field('nazGr', '4-ღერძიანი ცისტერნა (ᲒᲐᲖᲘ)').valid).toBe(true);
+    expect(field('nazRus', '4-осные цистерны, объём 20').valid).toBe(true);
+    for (const [key, value] of [
+      ['nazGr', 'ცისტერნა А'], ['nazGr', '4-ЩДТ. ЭЙУФДТНА'],
+      ['nazRus', 'цистерна ა'], ['nazRus', 'цистерна A'], ['nazRus', 'цистерна і'],
+      ['nazGr', 'ა'.repeat(70) + 'A'],
+    ]) {
+      expect(field(key, value).hasError('descriptionLanguage')).toBe(true);
+    }
+  });
   it('keeps fields without required rules optional', () => {
     for (const key of ['prg', 'spec', 'negab', 'nSlujb', 'nazGr', 'nazRus'])
       expect(field(key, '').valid).toBe(true);

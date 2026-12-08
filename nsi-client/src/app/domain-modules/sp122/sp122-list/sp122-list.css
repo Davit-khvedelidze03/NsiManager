@@ -1,1 +1,27 @@
 /* საერთო სტილი (ბარათი, ფორმა, ღილაკები, ცხრილი) — src/styles.css. */
+
+.field-code {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.error-icon {
+  display: inline-grid;
+  width: 1.15em;
+  height: 1.15em;
+  margin-inline-end: 3px;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.history-link {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}

@@ -1,7 +1,22 @@
 <section class="page">
   <h1>{{ lang.text('SP-122-ის ცვლილებების ისტორია', 'История изменений SP-122') }}</h1>
 
-  <div class="card">
+  <form class="toolbar history-search" (ngSubmit)="submitSearch()">
+    <input class="input search" type="search" [formControl]="search"
+      [placeholder]="lang.text('თარიღი (DD.MM.YYYY) ან ჩანაწერის ID', 'Дата (ДД.ММ.ГГГГ) или ID записи')"
+      [attr.aria-label]="lang.text('ძებნა თარიღით ან ჩანაწერის ID-ით', 'Поиск по дате или ID записи')"
+      [attr.aria-invalid]="invalidSearch() ? 'true' : null"
+      [attr.aria-describedby]="invalidSearch() ? 'history-search-error' : null"
+      [class.invalid]="invalidSearch()" />
+    <button type="submit" class="btn btn-secondary">{{ lang.text('ძებნა', 'Поиск') }}</button>
+    @if (invalidSearch()) {
+      <span class="field-error" id="history-search-error" role="alert">
+        {{ lang.text('მიუთითეთ თარიღი ფორმატით DD.MM.YYYY ან ჩანაწერის ID.', 'Укажите дату в формате ДД.ММ.ГГГГ или ID записи.') }}
+      </span>
+    }
+  </form>
+
+  <div class="card" [hidden]="invalidSearch()">
     @if (loading()) {
       <p role="status">{{ lang.text('ისტორია იტვირთება…', 'Загрузка истории…') }}</p>
     }
@@ -9,9 +24,9 @@
       <p role="alert">{{ lang.text('ისტორია ვერ ჩაიტვირთა.', 'Не удалось загрузить историю.') }}</p>
     }
     @if (!loading() && !failed() && result().items.length === 0) {
-      <p>{{ lang.text('ამ გვერდზე ჩანაწერები არ არის.', 'На этой странице нет записей.') }}</p>
+      <p>{{ lang.text('ჩანაწერები ვერ მოიძებნა.', 'Записи не найдены.') }}</p>
     }
-    @if (result().items.length > 0) {
+    @if (!loading() && result().items.length > 0) {
       <div class="table-scroll">
         <table class="data-table">
           <thead>
@@ -19,7 +34,6 @@
               <th scope="col">{{ lang.text('დრო', 'Время') }}</th>
               <th scope="col">{{ lang.text('მოქმედება', 'Действие') }}</th>
               <th scope="col">{{ lang.text('ჩანაწერის ID', 'ID записи') }}</th>
-              <th scope="col">{{ lang.text('SQL ანგარიში', 'Учётная запись SQL') }}</th>
               <th scope="col">{{ lang.text('მონაცემები', 'Данные') }}</th>
             </tr>
           </thead>
@@ -29,7 +43,6 @@
                 <td>{{ entry.changedAtUtc | date:'dd.MM.yyyy HH:mm:ss' }}</td>
                 <td>{{ operationLabel(entry.operation) }}</td>
                 <td>{{ entry.prkey }}</td>
-                <td>{{ entry.sqlLogin }}</td>
                 <td>
                   <details>
                     <summary>{{ lang.text('დეტალები', 'Подробности') }}</summary>
@@ -59,14 +72,19 @@
         </table>
       </div>
     }
-    <nav class="history-controls" [attr.aria-label]="lang.text('ისტორიის გვერდები', 'Страницы истории')">
-      <button type="button" class="btn btn-secondary" [disabled]="loading() || result().page === 1"
-        (click)="load(result().page - 1)">{{ lang.text('წინა', 'Назад') }}</button>
-      <span>{{ lang.text('გვერდი', 'Страница') }} {{ result().page }}</span>
-      <button type="button" class="btn btn-secondary" [disabled]="loading() || !result().hasNext"
-        (click)="load(result().page + 1)">{{ lang.text('შემდეგი', 'Далее') }}</button>
-      <button type="button" class="btn btn-secondary" [disabled]="loading()"
-        (click)="load(1)">{{ lang.text('განახლება', 'Обновить') }}</button>
-    </nav>
+    @if (!loading() && !failed() && result().totalPages > 1) {
+      <nav class="pager" [attr.aria-label]="lang.text('ისტორიის გვერდები', 'Страницы истории')">
+        @for (number of pageNumbers(); track number; let index = $index) {
+          @if (index > 0 && number - pageNumbers()[index - 1] > 1) {
+            <span aria-hidden="true">…</span>
+          }
+          <button type="button" class="btn btn-sm"
+            [class.btn-primary]="number === result().page"
+            [class.btn-secondary]="number !== result().page"
+            [attr.aria-current]="number === result().page ? 'page' : null"
+            (click)="load(number)">{{ number }}</button>
+        }
+      </nav>
+    }
   </div>
 </section>

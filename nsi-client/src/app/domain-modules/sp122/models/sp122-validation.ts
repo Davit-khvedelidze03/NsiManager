@@ -8,6 +8,11 @@ export const PATTERNS: Record<Exclude<FieldKind, 'text'>, RegExp> = {
   numericText: /^-?\d+([.,]\d+)?$/,
 };
 
+const DESCRIPTION_PATTERNS = {
+  nazGr: /^[\u10d0-\u10fa\u10fd-\u10ff\u1c90-\u1cba\u1cbd-\u1cbf0-9\p{P}\p{Zs}]*$/u,
+  nazRus: /^[А-Яа-яЁё0-9\p{P}\p{Zs}]*$/u,
+};
+
 export function rangeValidator(group: AbstractControl): ValidationErrors | null {
   const ng = group.get('ng')?.value as string;
   const vg = group.get('vg')?.value as string;
@@ -34,6 +39,12 @@ export function validatorsFor(field: FieldDef): ValidatorFn[] {
   if (field.required) validators.push(Validators.required);
   if (field.maxLength) validators.push(Validators.maxLength(field.maxLength));
   if (field.kind !== 'text') validators.push(Validators.pattern(PATTERNS[field.kind]));
+  if (field.key === 'nazGr' || field.key === 'nazRus') {
+    const pattern = DESCRIPTION_PATTERNS[field.key];
+    validators.push((control) =>
+      pattern.test(String(control.value ?? '').trim()) ? null : { descriptionLanguage: true },
+    );
+  }
   const maxIntegerDigits = field.maxIntegerDigits;
   if (maxIntegerDigits !== undefined) {
     validators.push((control) => {

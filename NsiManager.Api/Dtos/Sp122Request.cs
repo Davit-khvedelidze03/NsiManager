@@ -26,13 +26,30 @@ public class Sp122Request : IValidatableObject
     public decimal? Negab { get; set; }
     public decimal? NSlujb { get; set; }
     private string? nazGr;
-    public string? NazGr { get => nazGr; set => nazGr = TrimName(value); }
+    public string? NazGr { get => TrimName(nazGr); set => nazGr = value; }
     private string? nazRus;
-    public string? NazRus { get => nazRus; set => nazRus = TrimName(value); }
+    public string? NazRus { get => TrimName(nazRus); set => nazRus = value; }
     private static string? TrimName(string? value)
     {
         var trimmed = value?.Trim();
         return trimmed is null ? null : string.Concat(trimmed.EnumerateRunes().Take(70).Select(rune => rune.ToString())).Trim();
+    }
+
+    private static bool IsDescriptionValid(string? value, string alphabet)
+    {
+        foreach (var rune in (value?.Trim() ?? "").EnumerateRunes())
+        {
+            if (Regex.IsMatch(rune.ToString(), alphabet) || rune.Value is >= '0' and <= '9')
+                continue;
+            if (Rune.GetUnicodeCategory(rune) is UnicodeCategory.SpaceSeparator or
+                UnicodeCategory.ConnectorPunctuation or UnicodeCategory.DashPunctuation or
+                UnicodeCategory.OpenPunctuation or UnicodeCategory.ClosePunctuation or
+                UnicodeCategory.InitialQuotePunctuation or UnicodeCategory.FinalQuotePunctuation or
+                UnicodeCategory.OtherPunctuation)
+                continue;
+            return false;
+        }
+        return true;
     }
 
     private static bool TryNumber(string? value, out decimal number)
@@ -45,6 +62,11 @@ public class Sp122Request : IValidatableObject
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
+        if (!IsDescriptionValid(nazGr, @"[\u10d0-\u10fa\u10fd-\u10ff\u1c90-\u1cba\u1cbd-\u1cbf]"))
+            yield return new ValidationResult("გამოიყენეთ მხოლოდ ქართული ასოები", [nameof(NazGr)]);
+        if (!IsDescriptionValid(nazRus, "[А-Яа-яЁё]"))
+            yield return new ValidationResult("გამოიყენეთ მხოლოდ რუსული ასოები", [nameof(NazRus)]);
+
         if (Ng.HasValue && Ng.Value % 10 != 0)
             yield return new ValidationResult("ქვედა ზღვარი უნდა მთავრდებოდეს 0-ით", [nameof(Ng)]);
         if (Vg.HasValue && Vg.Value % 10 != 9)

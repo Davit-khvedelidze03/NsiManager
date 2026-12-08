@@ -42,4 +42,16 @@ foreach (var (name, valid, invalid) in new (string, object, object)[]
     property.SetValue(model, invalid);
     Check(!IsValid(model), "invalid beyond limit: " + name);
 }
+{
+    var model = Valid();
+    model.NazGr = "4-ღერძიანი ცისტერნა (ᲒᲐᲖᲘ)";
+    model.NazRus = "4-осные цистерны, объём 20";
+    Check(IsValid(model), "valid description alphabets with numbers and punctuation");
+
+    model.NazGr = new string('ა', 70) + "А";
+    model.NazRus = "цистерна A";
+    var errors = model.Validate(new ValidationContext(model)).SelectMany(e => e.MemberNames).ToArray();
+    Check(errors.Contains(nameof(Sp122Request.NazGr)), "invalid Georgian description past trim limit");
+    Check(errors.Contains(nameof(Sp122Request.NazRus)), "invalid Russian description with Latin letter");
+}
 Console.WriteLine($"Passed {count} server validation checks.");

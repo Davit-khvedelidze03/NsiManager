@@ -12,6 +12,7 @@ export type FieldKind = 'wagon' | 'decimal' | 'integer' | 'numericText' | 'text'
 export interface FieldDef {
   key: Sp122Field;
   label: string;
+  code?: string;
   labelRu?: string;
   kind: FieldKind;
   required?: boolean;
@@ -40,7 +41,7 @@ export const SP122_FIELDS: FieldDef[] = [
   { key: 'rod', label: 'ვაგონის სახეობა', labelRu: 'Учётный род вагона', kind: 'numericText', required: true, maxLength: 10, maxIntegerDigits: 2 },
   { key: 'spec', label: 'სპეციალიზაცია', labelRu: 'Специализация', kind: 'integer', maxIntegerDigits: 3 },
   { key: 'negab', label: 'არაგაბარიტულობა', labelRu: 'Негабаритность', kind: 'integer', maxIntegerDigits: 2 },
-  { key: 'nSlujb', label: 'მომსახურების ვადა', labelRu: 'Срок службы', kind: 'integer', maxIntegerDigits: 4 },
-  { key: 'nazGr', label: 'დამატებითი მახასიათებელი (ქართულად)', labelRu: 'Дополнительная характеристика (на грузинском)', kind: 'text', wide: true },
-  { key: 'nazRus', label: 'დამატებითი მახასიათებელი (რუსულად)', labelRu: 'Дополнительная характеристика (на русском)', kind: 'text', wide: true },
+  { key: 'nSlujb', code: 'n_slujb', label: 'მომსახურების ვადა', labelRu: 'Срок службы', kind: 'integer', maxIntegerDigits: 4 },
+  { key: 'nazGr', code: 'naz_gr', label: 'დამატებითი მახასიათებელი (ქართულად)', labelRu: 'Дополнительная характеристика (на грузинском)', kind: 'text', wide: true },
+  { key: 'nazRus', code: 'naz_rus', label: 'დამატებითი მახასიათებელი (რუსულად)', labelRu: 'Дополнительная характеристика (на русском)', kind: 'text', wide: true },
 ];

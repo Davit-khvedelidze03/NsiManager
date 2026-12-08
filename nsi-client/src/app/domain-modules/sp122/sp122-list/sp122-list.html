@@ -21,19 +21,25 @@
                 @if (field.required) {
                   <span class="required" aria-hidden="true">*</span>
                 }
+                <code class="field-code">{{ field.code ?? field.key }}</code>
               </label>
               <input
                 class="input"
                 [class.mono]="field.kind !== 'text'"
                 [class.invalid]="showError(field.key)"
                 [id]="'sp122-' + field.key"
+                [attr.aria-invalid]="showError(field.key) ? 'true' : null"
+                [attr.aria-describedby]="showError(field.key) ? 'sp122-error-' + field.key : null"
                 [formControlName]="field.key"
                 [attr.inputmode]="inputMode(field)"
                 [attr.maxlength]="field.maxLength ?? null"
                 autocomplete="off"
               />
               @if (showError(field.key)) {
-                <span class="field-error">{{ errorText(field) }}</span>
+                <span class="field-error" [id]="'sp122-error-' + field.key" aria-live="polite">
+                  <span class="error-icon" aria-hidden="true">!</span>
+                  {{ errorText(field) }}
+                </span>
               }
             </div>
           }
@@ -66,6 +72,9 @@
     <button type="button" class="btn btn-secondary" [disabled]="exporting()" (click)="exportExcel()">
       {{ exporting() ? lang.text('ექსპორტი მიმდინარეობს…', 'Экспорт…') : lang.text('Excel-ში ექსპორტი', 'Экспорт в Excel') }}
     </button>
+    <a class="btn btn-secondary history-link" routerLink="history">
+      {{ lang.text('ცვლილებების ისტორია', 'История изменений') }}
+    </a>
   </div>
 
   <!-- ცხრილი -->
@@ -74,7 +83,10 @@
       <thead>
         <tr>
           @for (field of fields; track field.key) {
-            <th scope="col">{{ lang.text(field.label, field.labelRu ?? field.label) }}</th>
+            <th scope="col">
+              {{ lang.text(field.label, field.labelRu ?? field.label) }}
+              <code class="field-code">{{ field.code ?? field.key }}</code>
+            </th>
           }
         </tr>
       </thead>
