@@ -16,6 +16,12 @@ public class ErrorHandlingMiddleware(RequestDelegate next, ILogger<ErrorHandling
         {
             var (status, message) = ex.Number switch
             {
+                50000 => (ex.State switch
+                {
+                    2 => StatusCodes.Status409Conflict,
+                    4 => StatusCodes.Status404NotFound,
+                    _ => StatusCodes.Status400BadRequest
+                }, ex.Message),
                 50001 => (StatusCodes.Status400BadRequest, ex.Message),
                 50002 => (StatusCodes.Status409Conflict, ex.Message),
                 50004 => (StatusCodes.Status404NotFound, ex.Message),
@@ -35,7 +41,7 @@ public class ErrorHandlingMiddleware(RequestDelegate next, ILogger<ErrorHandling
     }
 
     private static bool IsKnownSqlError(int number) =>
-        number is 50001 or 50002 or 50004 or 2601 or 2627 or 547;
+        number is 50000 or 50001 or 50002 or 50004 or 2601 or 2627 or 547;
 
     private static async Task WriteErrorAsync(HttpContext context, int status, string message)
     {

@@ -3,10 +3,9 @@
    იმატებს მხოლოდ იმ ჩანაწერებს, რომლებიც ჯერ არ არსებობს.
    რეალური მონაცემების ჩატვირთვის (04_import_real_data.sql) შემდეგ ეს სკრიპტი საჭირო აღარ არის.
    ===================================================================== */
-USE NSI;
 GO
 
-INSERT INTO dbo.[SP-122] (ng, vg, kol, ves, udl, dm, prg, utv)
+INSERT INTO dbo.sp122 (ng, vg, kol, ves, udl, dm, prg, utv)
 SELECT v.ng, v.vg, v.kol, v.ves, v.udl, v.dm, v.prg, v.utv
 FROM (VALUES
     (20000000, 20999989, N'4', 227, N'106', N'14730', N'78', N'200'),
@@ -14,6 +13,6 @@ FROM (VALUES
     (30200090, 30699999, N'4', 223, N'86',  N'12020', N'80', N'304')
 ) AS v (ng, vg, kol, ves, udl, dm, prg, utv)
 WHERE NOT EXISTS (
-    SELECT 1 FROM dbo.[SP-122] s WHERE s.ng = v.ng AND s.vg = v.vg
+    SELECT 1 FROM dbo.sp122 s WHERE s.ng = v.ng AND s.vg = v.vg
 );
 GO

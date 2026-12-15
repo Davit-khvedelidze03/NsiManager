@@ -481,3 +481,7 @@ $RECYCLE.BIN/
 # Vim temporary swap files
 *.swp
 .DS_Store
+
+NsiManager.Api/appsettings.Development.json
+NsiManager.Api/appsettings.Production.json
+publish/

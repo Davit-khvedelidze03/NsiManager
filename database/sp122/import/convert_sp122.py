@@ -25,7 +25,7 @@ COLS = ['ng', 'vg', 'ng3', 'vg3', 'ng4', 'vg4', 'ng5', 'vg5', 'ng6', 'vg6', 'ng7
         'kol', 'uch_rod', 'ves', 'udl', 'dm', 'prg', 'utv', 'rod', 'spec',
         'naz_rus', 'naz_gr', 'naz_ge', 'negab', 'n_slujb', 'nomp', 'nomd', 'nomk', 'nomkrp', 'prkey']
 
-# ჩვენს dbo.[SP-122] ცხრილში შემავალი სვეტები
+# ჩვენს dbo.sp122 ცხრილში შემავალი სვეტები
 TABLE_COLS = ['prkey', 'ng', 'vg', 'kol', 'ves', 'udl', 'dm', 'prg', 'utv', 'rod',
               'spec', 'negab', 'n_slujb', 'naz_gr', 'naz_rus']
 NUMERIC = {'prkey', 'ng', 'vg', 'ves', 'spec', 'negab', 'n_slujb'}
@@ -148,7 +148,6 @@ def write_sql(records, path):
    ყურადღება: ცხრილის არსებული ჩანაწერები (სატესტოები) იშლება და
    იცვლება ფაილის მონაცემებით. ყველაფერი ერთ ტრანზაქციაშია.
    ===================================================================== */
-USE NSI;
 GO
 
 SET NOCOUNT ON;
@@ -156,29 +155,29 @@ SET XACT_ABORT ON;
 
 BEGIN TRANSACTION;
 
-DELETE FROM dbo.[SP-122];
+DELETE FROM dbo.sp122;
 
-SET IDENTITY_INSERT dbo.[SP-122] ON;   -- prkey-ები ორიგინალიდან ინახება
+SET IDENTITY_INSERT dbo.sp122 ON;   -- prkey-ები ორიგინალიდან ინახება
 """)
         for start in range(0, len(records), batch):
             chunk = records[start:start + batch]
-            f.write(f'\nINSERT INTO dbo.[SP-122] ({col_list}) VALUES\n')
+            f.write(f'\nINSERT INTO dbo.sp122 ({col_list}) VALUES\n')
             f.write(',\n'.join(
                 '(' + ', '.join(sql_value(c, r[c]) for c in TABLE_COLS) + ')' for r in chunk))
             f.write(';\n')
         f.write(f"""
-SET IDENTITY_INSERT dbo.[SP-122] OFF;
+SET IDENTITY_INSERT dbo.sp122 OFF;
 
 -- საბოლოო შემოწმება: რაოდენობა და ციფრობრივი გადაფარვები
-IF (SELECT COUNT(*) FROM dbo.[SP-122]) <> {len(records)}
+IF (SELECT COUNT(*) FROM dbo.sp122) <> {len(records)}
 BEGIN
     THROW 50001, N'ჩანაწერების რაოდენობა არ ემთხვევა', 1;
 END
 
 IF EXISTS (
     SELECT 1
-    FROM dbo.[SP-122] a
-    JOIN dbo.[SP-122] b ON a.prkey < b.prkey AND a.ng <= b.vg AND a.vg >= b.ng
+    FROM dbo.sp122 a
+    JOIN dbo.sp122 b ON a.prkey < b.prkey AND a.ng <= b.vg AND a.vg >= b.ng
     WHERE a.ng / 100000      <= b.vg / 100000      AND b.ng / 100000      <= a.vg / 100000
       AND a.ng / 10000 % 10  <= b.vg / 10000 % 10  AND b.ng / 10000 % 10  <= a.vg / 10000 % 10
       AND a.ng / 1000 % 10   <= b.vg / 1000 % 10   AND b.ng / 1000 % 10   <= a.vg / 1000 % 10
@@ -192,9 +191,9 @@ END
 COMMIT TRANSACTION;
 
 -- ახალი ჩანაწერების prkey ყველაზე დიდი არსებულის შემდეგ გაგრძელდება
-DBCC CHECKIDENT (N'dbo.[SP-122]', RESEED);
+DBCC CHECKIDENT (N'dbo.sp122', RESEED);
 
-SELECT COUNT(*) AS imported FROM dbo.[SP-122];
+SELECT COUNT(*) AS imported FROM dbo.sp122;
 GO
 """)
 

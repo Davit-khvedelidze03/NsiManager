@@ -16,21 +16,22 @@ public class Sp122Repository(Connections connections, DapperActions dapper) : IS
     {
         var rows = (await dapper.QueryAsync<Sp122ListRow>(
             connections.Nsi, "dbo.SP122_GetList",
-            new { Search = search, Page = page, PageSize = pageSize })).ToList();
+            new { Search = search, SearchGr = GeorgianPs.ToPs(search), Page = page, PageSize = pageSize })).ToList();
 
+        rows.ForEach(row => FromDb(row));
         var totalCount = rows.Count > 0 ? rows[0].TotalCount : 0;
         return new PagedResult<Sp122>(rows, totalCount, page, pageSize);
     }
 
-    public Task<Sp122?> GetByIdAsync(int prkey) =>
-        dapper.QueryFirstOrDefaultAsync<Sp122>(connections.Nsi, "dbo.SP122_GetById", new { prkey });
+    public async Task<Sp122?> GetByIdAsync(int prkey) =>
+        FromDb(await dapper.QueryFirstOrDefaultAsync<Sp122>(connections.Nsi, "dbo.SP122_GetById", new { prkey }));
 
     public async Task<Sp122> InsertAsync(Sp122Request request)
     {
         var row = await dapper.QueryFirstOrDefaultAsync<Sp122>(
             connections.Nsi, "dbo.SP122_Insert", ToParameters(request));
 
-        return row ?? throw new InvalidOperationException("SP122_Insert-მა ჩანაწერი არ დააბრუნა");
+        return FromDb(row) ?? throw new InvalidOperationException("SP122_Insert-მა ჩანაწერი არ დააბრუნა");
     }
 
     public async Task<Sp122> UpdateAsync(int prkey, Sp122Request request)
@@ -38,7 +39,14 @@ public class Sp122Repository(Connections connections, DapperActions dapper) : IS
         var row = await dapper.QueryFirstOrDefaultAsync<Sp122>(
             connections.Nsi, "dbo.SP122_Update", ToParameters(request, prkey));
 
-        return row ?? throw new InvalidOperationException("SP122_Update-მა ჩანაწერი არ დააბრუნა");
+        return FromDb(row) ?? throw new InvalidOperationException("SP122_Update-მა ჩანაწერი არ დააბრუნა");
+    }
+
+    private static T? FromDb<T>(T? row) where T : Sp122
+    {
+        if (row is not null)
+            row.NazGr = GeorgianPs.ToUnicode(row.NazGr);
+        return row;
     }
 
     public async Task<bool> HasOverlapAsync(int ng, int vg, int? prkey) =>
@@ -64,7 +72,7 @@ public class Sp122Repository(Connections connections, DapperActions dapper) : IS
             spec = r.Spec,
             negab = r.Negab,
             n_slujb = r.NSlujb,
-            naz_gr = r.NazGr,
+            naz_gr = GeorgianPs.ToPs(r.NazGr),
             naz_rus = r.NazRus
         });
 

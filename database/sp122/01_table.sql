@@ -2,12 +2,11 @@
    SP-122 — 8-ნიშნა ნუმერაციის სისტემა სატვირთო ვაგონებისთვის
    ცხრილი. თუ უკვე არსებობს, არაფერს აკეთებს.
    ===================================================================== */
-USE NSI;
 GO
 
-IF OBJECT_ID(N'dbo.[SP-122]', N'U') IS NULL
+IF OBJECT_ID(N'dbo.sp122', N'U') IS NULL
 BEGIN
-    CREATE TABLE dbo.[SP-122] (
+    CREATE TABLE dbo.sp122 (
         prkey    INT IDENTITY(1,1) NOT NULL,
         ng       INT            NOT NULL,   -- ვაგონის ნომრის ქვედა ზღვარი
         vg       INT            NOT NULL,   -- ვაგონის ნომრის ზედა ზღვარი
@@ -32,6 +31,6 @@ GO
 
 -- Existing databases: do not retroactively reject imported rows.
 -- New writes are validated by Insert/Update; all overlap remains warning-only.
-IF EXISTS (SELECT 1 FROM sys.key_constraints WHERE parent_object_id = OBJECT_ID(N'dbo.[SP-122]') AND name = N'UQ_SP122_Range')
-    ALTER TABLE dbo.[SP-122] DROP CONSTRAINT UQ_SP122_Range;
+IF EXISTS (SELECT 1 FROM sys.key_constraints WHERE parent_object_id = OBJECT_ID(N'dbo.sp122') AND name = N'UQ_SP122_Range')
+    ALTER TABLE dbo.sp122 DROP CONSTRAINT UQ_SP122_Range;
 GO

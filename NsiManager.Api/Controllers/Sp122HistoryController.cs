@@ -1,6 +1,6 @@
 using System.Data;
 using Dapper;
-using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Mvc;
 using NsiManager.Api.Data;
 
@@ -62,8 +62,16 @@ public class Sp122HistoryController(Connections connections, DapperActions dappe
         });
     }
 
-    private static JsonElement? ReadSnapshot(string? json) =>
-        json is null ? null : JsonSerializer.Deserialize<JsonElement>(json);
+    private static JsonNode? ReadSnapshot(string? json)
+    {
+        if (json is null)
+            return null;
+
+        var node = JsonNode.Parse(json);
+        if (node is JsonObject snapshot && snapshot["nazGr"] is JsonValue value && value.TryGetValue<string>(out var nazGr))
+            snapshot["nazGr"] = GeorgianPs.ToUnicode(nazGr);
+        return node;
+    }
 
     private sealed record AuditRow(
         long AuditId, int Prkey, string Operation, DateTime ChangedAtUtc, string SqlLogin,
