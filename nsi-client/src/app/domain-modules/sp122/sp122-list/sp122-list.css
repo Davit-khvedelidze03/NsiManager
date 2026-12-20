@@ -25,3 +25,21 @@
   align-items: center;
   text-decoration: none;
 }
+
+.field-label {
+  display: inline-block;
+  max-width: 90px;
+  white-space: normal;
+}
+
+.data-table th {
+  padding-right: 40px;
+}
+
+.data-table th {
+  height: 100px;       /* ყველა სათაურის უჯრა ერთ სიმაღლეზე */
+  vertical-align: top; /* ტექსტი უჯრის ზემოდან დაიწყება */
+  white-space: normal;
+}
+
+

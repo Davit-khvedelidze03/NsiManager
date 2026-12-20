@@ -1,3 +1,5 @@
+import { Location } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { LanguageService } from '../../../core/services/language.service';
 import { DatePipe } from '@angular/common';
 import { HttpClient, HttpParams } from '@angular/common/http';
@@ -25,7 +27,7 @@ interface HistoryPage {
 }
 
 @Component({
-  imports: [DatePipe, ReactiveFormsModule],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink],
   templateUrl: './sp122-history.html',
   styles: [`
     .table-scroll { overflow-x: auto; }
@@ -54,6 +56,13 @@ export class Sp122History implements OnInit {
       .filter((number) => number > 0 && number <= totalPages)
       .sort((a, b) => a - b);
   });
+
+  private readonly location = inject(Location);
+
+  protected goBack(): void {
+    this.location.back();
+  }
+
   protected readonly loading = signal(false);
   protected readonly failed = signal(false);
   protected operationLabel(operation: HistoryEntry['operation']): string {

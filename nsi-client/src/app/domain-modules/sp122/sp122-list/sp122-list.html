@@ -84,7 +84,7 @@
         <tr>
           @for (field of fields; track field.key) {
             <th scope="col">
-              {{ lang.text(field.label, field.labelRu ?? field.label) }}
+              <span class="field-label">{{ lang.text(field.label, field.labelRu ?? field.label) }}</span>
               <code class="field-code">{{ field.code ?? field.key }}</code>
             </th>
           }
